@@ -3,20 +3,20 @@ from database.connection import get_connection
 
 # --- Accounts (CRUD only) ---
 
-def create_account(owner_name, initial_balance=0.0):
+def create_account(name, initial_balance=0.0):
     with get_connection() as conn:
         cursor = conn.execute(
-            "INSERT INTO accounts (owner_name, balance) VALUES (?, ?)",
-            (owner_name, initial_balance),
+            "INSERT INTO accounts ( name, balance) VALUES (?, ?)",
+            (name, initial_balance),
         )
-        return int(cursor.lastrowid)
+        return name
 
 
 def get_account_by_id(account_id):
     with get_connection() as conn:
         row = conn.execute(
             """
-            SELECT id, owner_name, balance, created_at
+            SELECT id, name, balance, created_at
             FROM accounts
             WHERE id = ?
             """,
@@ -29,19 +29,32 @@ def list_accounts():
     with get_connection() as conn:
         rows = conn.execute(
             """
-            SELECT id, owner_name, balance, created_at
-            FROM accounts
+            SELECT  id , name from accounts
             ORDER BY id ASC
             """
         ).fetchall()
-        return [dict(row) for row in rows]
+        return [dict(x) for x in rows]
+
+#c    
+def get_balance(account):
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT balance FROM accounts WHERE name = ?
+            """,
+            (account,),
+        ).fetchone()
+        if row is None:
+            raise LookupError(f"Account {account} not found.")
+        return row["balance"]
 
 
-def update_account_balance(account_id, new_balance):
+
+def update_balance(account, new_balance):
     with get_connection() as conn:
         cursor = conn.execute(
-            "UPDATE accounts SET balance = ? WHERE id = ?",
-            (new_balance, account_id),
+            "UPDATE accounts SET balance = ? WHERE name = ?",
+            (new_balance, account),
         )
         return cursor.rowcount
 

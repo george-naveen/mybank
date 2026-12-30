@@ -31,25 +31,32 @@ def main() -> None:
 
     if action == "Create Account":
         with st.form("create_account_form"):
-            owner = st.text_input("Account holder name")
-            initial_deposit = st.number_input("Initial deposit", min_value=0.0, step=10.0)
+            Account_name = st.text_input("Account name")
+            initial_deposit = st.number_input("Initial deposit")
             submitted = st.form_submit_button("Create")
         if submitted:
             try:
-                account = service.create_account(owner=owner.strip(), initial_deposit=initial_deposit)
+                account = service.create_account(Account_name.strip(), initial_deposit)
                 render_result(True, f"Account created: {account}")
             except Exception as exc:
                 render_result(False, str(exc))
 
     elif action == "Deposit":
         with st.form("deposit_form"):
-            account_id = st.text_input("Account ID")
-            amount = st.number_input("Amount", min_value=0.0, step=10.0)
+            account_namesid = service.get_all_accounts()
+            names,ids=[],[]
+            for x in account_namesid:
+                names.append(x["name"])
+                ids.append(x["id"])
+
+            account = st.selectbox("Select account:", names )
+            id = names.index("account")
+            amount = st.number_input("Amount")
             submitted = st.form_submit_button("Deposit")
         if submitted:
             try:
-                service.deposit(account_id=account_id.strip(), amount=amount)
-                render_result(True, "Deposit completed.")
+                service.deposit(account_id,amount)
+                render_result(True, f"{amount} completed to {account}")
             except Exception as exc:
                 render_result(False, str(exc))
 

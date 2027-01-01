@@ -25,7 +25,7 @@ def main() -> None:
 
     action = st.radio(
         "Action",
-        ["Create Account", "Deposit", "Withdraw", "Transfer", "Balance & History"],
+        [ "balance" ,"Create Account", "Deposit", "Withdraw", "Transfer", "Balance & History"],
         horizontal=True,
     )
 
@@ -43,44 +43,75 @@ def main() -> None:
 
     elif action == "Deposit":
         with st.form("deposit_form"):
-            account_namesid = service.get_all_accounts()
-            names,ids=[],[]
+            account_namesid = service.get_accounts_data()
+            names,ids , balance =[],[],[]
             for x in account_namesid:
                 names.append(x["name"])
                 ids.append(x["id"])
+                balance.append(x["balance"])
 
             account = st.selectbox("Select account:", names )
-            id = names.index("account")
+            selected_index = names.index(account)
+            account_id = ids[selected_index]
+            account_balance = balance[selected_index]
             amount = st.number_input("Amount")
             submitted = st.form_submit_button("Deposit")
         if submitted:
             try:
-                service.deposit(account_id,amount)
+                service.deposit(account_id,account_balance,amount)
                 render_result(True, f"{amount} completed to {account}")
             except Exception as exc:
                 render_result(False, str(exc))
 
     elif action == "Withdraw":
-        with st.form("withdraw_form"):
-            account_id = st.text_input("Account ID")
-            amount = st.number_input("Amount", min_value=0.0, step=10.0)
+        with st.form("Withdraw_form"):
+            account_namesid = service.get_accounts_data()
+            names,ids,balance =[],[],[]
+            for x in account_namesid:
+                names.append(x["name"])
+                ids.append(x["id"])
+                balance.append(x["balance"])
+
+            account = st.selectbox("Select account:", names )
+            selected_index = names.index(account)
+            account_id = ids[selected_index]
+            account_balance = balance[selected_index]
+            amount = st.number_input("Amount")
             submitted = st.form_submit_button("Withdraw")
         if submitted:
             try:
-                service.withdraw(account_id=account_id.strip(), amount=amount)
-                render_result(True, "Withdrawal completed.")
+                service.withdraw(account_id,account_balance,amount)
+                render_result(True, f"{amount} Withdraw from {account}")
             except Exception as exc:
                 render_result(False, str(exc))
 
     elif action == "Transfer":
         with st.form("transfer_form"):
-            from_id = st.text_input("From Account ID")
-            to_id = st.text_input("To Account ID")
-            amount = st.number_input("Amount", min_value=0.0, step=10.0)
+            account_namesid = service.get_accounts_data()
+            names,ids,balance =[],[],[]
+            for x in account_namesid:
+                names.append(x["name"])
+                ids.append(x["id"])
+                balance.append(x["balance"])
+
+            from_account = st.selectbox("From:", names )
+            to_account = st.selectbox("To :", names )
+
+            from_selected_index = names.index(from_account)
+            to_selected_index = names.index(to_account)
+
+            from_account_id = ids[from_selected_index]
+            to_account_id = ids[to_selected_index]
+
+            from_account_balance = balance[from_selected_index]
+            to_account_balance = balance[to_selected_index]
+
+            account_balance = balance[selected_index]
+            amount = st.number_input("Amount")
             submitted = st.form_submit_button("Transfer")
         if submitted:
             try:
-                service.transfer(from_account_id=from_id.strip(), to_account_id=to_id.strip(), amount=amount)
+                service.transfer(from_account_id , to_account_id , from_account_balance , to_account_balance , amount )
                 render_result(True, "Transfer completed.")
             except Exception as exc:
                 render_result(False, str(exc))
@@ -96,6 +127,76 @@ def main() -> None:
             except Exception as exc:
                 render_result(False, str(exc))
 
+    elif action == "balance":
+        tatal=0
+        for x in service.get_accounts_data():
+            tatal = tatal + x['balance']
+        card_html = f"""
+                    <div style="
+                        border: 1px solid #4583F5;
+                        border-radius: 10px;
+                        padding: 16px 20px;
+                        margin-bottom: 12px;
+                        background-color: #f9f9fb;
+                        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                    ">
+                        <div>
+                            <div style="font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">
+                                Overrall Total
+                            </div>
+                            <div style="font-size: 20px; font-weight: 700; color: #1f2937;">
+                                Total
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 13px; color: #666;">
+                                Balance
+                            </div>
+                            <div style="font-size: 22px; font-weight: 700; color: #16a34a;">
+                                ${tatal}
+                            </div>
+                        </div>
+                    </div>
+                    """
+        st.markdown(card_html, unsafe_allow_html=True)
+
+        st.divider()
+        
+        for x in service.get_accounts_data():
+            card_html = f"""
+            <div style="
+                border: 1px solid #e0e0e0;
+                border-radius: 10px;
+                padding: 16px 20px;
+                margin-bottom: 12px;
+                background-color: #f9f9fb;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            ">
+                <div>
+                    <div style="font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">
+                        Account Name
+                    </div>
+                    <div style="font-size: 20px; font-weight: 700; color: #1f2937;">
+                        {x['name']}
+                    </div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 13px; color: #666;">
+                        Balance
+                    </div>
+                    <div style="font-size: 22px; font-weight: 700; color: #16a34a;">
+                        ${x['balance']:,.2f}
+                    </div>
+                </div>
+            </div>
+            """
+            st.markdown(card_html, unsafe_allow_html=True)
 
 if __name__ == "__main__":
     main()

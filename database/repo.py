@@ -1,96 +1,100 @@
-from database.connection import get_connection
+from database.connection import get_supabase_client
 
 
 # --- Accounts (CRUD only) ---
 
 def create_account(name, initial_balance=0.0):
-    with get_connection() as conn:
-        cursor = conn.execute(
-            "INSERT INTO accounts ( name, balance) VALUES (?, ?)",
-            (name, initial_balance),
-        )
-        return name
+    supabase = get_supabase_client()
+    supabase.table("accounts").insert(
+        {"name": name, "balance": initial_balance}
+    ).execute()
+    return name
 
 
-def get_account_by_id(account_id):
-    with get_connection() as conn:
-        row = conn.execute(
-            """
-            SELECT id, name, balance, created_at
-            FROM accounts
-            WHERE id = ?
-            """,
-            (account_id,),
-        ).fetchone()
-        return dict(row) if row else None
+# def get_account_by_id(account_id):
+#     supabase = get_supabase_client()
+#     res = (
+#         supabase.table("accounts")
+#         .select("id, name, balance, created_at")
+#         .eq("id", account_id)
+#         .limit(1)
+#         .execute()
+#     )
+#     return res.data[0] if res.data else None
 
 
-def list_accounts():
-    with get_connection() as conn:
-        rows = conn.execute(
-            """
-            SELECT  id , name from accounts
-            ORDER BY id ASC
-            """
-        ).fetchall()
-        return [dict(x) for x in rows]
-
-#c    
-def get_balance(account):
-    with get_connection() as conn:
-        row = conn.execute(
-            """
-            SELECT balance FROM accounts WHERE name = ?
-            """,
-            (account,),
-        ).fetchone()
-        if row is None:
-            raise LookupError(f"Account {account} not found.")
-        return row["balance"]
+def accounts_data():
+    supabase = get_supabase_client()
+    res = (
+        supabase.table("accounts")
+        .select("id, name , balance ")
+        .order("id", desc=False)
+        .execute()
+    )
+    return res.data or []
 
 
-
-def update_balance(account, new_balance):
-    with get_connection() as conn:
-        cursor = conn.execute(
-            "UPDATE accounts SET balance = ? WHERE name = ?",
-            (new_balance, account),
-        )
-        return cursor.rowcount
-
-
-def delete_account(account_id):
-    with get_connection() as conn:
-        cursor = conn.execute(
-            "DELETE FROM accounts WHERE id = ?",
-            (account_id,),
-        )
-        return cursor.rowcount
+# def get_balance(account):
+#     supabase = get_supabase_client()
+#     res = (
+#         supabase.table("accounts")
+#         .select("balance")
+#         .eq("name", account)
+#         .limit(1)
+#         .execute()
+#     )
+#     if not res.data:
+#         raise LookupError(f"Account {account} not found.")
+#     return res.data[0]["balance"]
 
 
-# --- Transactions (CRUD only) ---
-
-def add_transaction(account_id, tx_type, amount):
-    with get_connection() as conn:
-        cursor = conn.execute(
-            """
-            INSERT INTO transactions (account_id, tx_type, amount)
-            VALUES (?, ?, ?)
-            """,
-            (account_id, tx_type, amount),
-        )
-        return int(cursor.lastrowid)
+def update_balance(account_id, new_balance):
+    supabase = get_supabase_client()
+    res = (
+        supabase.table("accounts")
+        .update({"balance": new_balance})
+        .eq("id", account_id)
+        .execute()
+    )
+    return len(res.data) if res.data else 0
 
 
-def list_transactions_by_account(account_id):
-    with get_connection() as conn:
-        rows = conn.execute(
-            """
-            SELECT id, account_id, tx_type, amount, created_at
-            FROM transactions
-            WHERE account_id = ?
-            ORDER BY id DESC
-            """,
-            (account_id,),
-        ).fetchall()
-        return [dict(row) for row in rows]
+# def delete_account(account_id):
+#     supabase = get_supabase_client()
+#     res = (
+#         supabase.table("accounts")
+#         .delete()
+#         .eq("id", account_id)
+#         .execute()
+#     )
+#     return len(res.data) if res.data else 0
+
+
+# # --- Transactions (CRUD only) ---
+
+# def add_transaction(account_id, tx_type, amount):
+#     supabase = get_supabase_client()
+#     res = (
+#         supabase.table("transactions")
+#         .insert(
+#             {
+#                 "account_id": account_id,
+#                 "tx_type": tx_type,
+#                 "amount": amount,
+#             }
+#         )
+#         .execute()
+#     )
+#     return int(res.data[0]["id"]) if res.data else 0
+
+
+# def list_transactions_by_account(account_id):
+#     supabase = get_supabase_client()
+#     res = (
+#         supabase.table("transactions")
+#         .select("id, account_id, tx_type, amount, created_at")
+#         .eq("account_id", account_id)
+#         .order("id", desc=True)
+#         .execute()
+#     )
+#     return res.data or []

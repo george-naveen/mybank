@@ -70,23 +70,33 @@ def update_balance(account_id, new_balance):
 #     return len(res.data) if res.data else 0
 
 
-# # --- Transactions (CRUD only) ---
+# --- Transactions (CRUD only) ---
 
-# def add_transaction(account_id, tx_type, amount):
-#     supabase = get_supabase_client()
-#     res = (
-#         supabase.table("transactions")
-#         .insert(
-#             {
-#                 "account_id": account_id,
-#                 "tx_type": tx_type,
-#                 "amount": amount,
-#             }
-#         )
-#         .execute()
-#     )
-#     return int(res.data[0]["id"]) if res.data else 0
+def add_transaction(account_id, type, amount):
+    supabase = get_supabase_client()
+    res = (
+        supabase.table("transactions")
+        .insert(
+            {
+                "account_id": account_id,
+                "type": type,
+                "amount": amount,
+            }
+        )
+        .execute()
+    )
+    return int(res.data[0]["id"]) if res.data else 0
 
+
+def full_list_transactions():
+    supabase = get_supabase_client()
+    res = (
+        supabase.table("transactions")
+        .select("id, account_id, type, amount, created_at")
+        .order("created_at", desc=True)
+        .execute()
+    )
+    return res.data or []
 
 # def list_transactions_by_account(account_id):
 #     supabase = get_supabase_client()

@@ -1,14 +1,13 @@
 import streamlit as st
+import html
 
 import database.repo as repo
 from services.accounts import AccountService
 
-
 def get_service() -> AccountService:
     if "account_service" not in st.session_state:
-        st.session_state.account_service = AccountService(repo)
+        st.session_state.account_service = AccountService(repo) 
     return st.session_state.account_service
-
 
 def render_result(ok: bool, message: str) -> None:
     if ok:
@@ -21,22 +20,22 @@ def main() -> None:
     st.set_page_config(page_title="My Bank MVP", layout="centered")
     st.title("My Bank")
 
-    service = get_service()
+    service  = get_service()
+    # transfer = get_transfer_service()
 
     action = st.radio(
         "Action",
-        [ "balance" ,"Create Account", "Deposit", "Withdraw", "Transfer", "Balance & History"],
+        [ "balance" ,"Create Account", "Deposit", "Withdraw", "Transfer", "History"],
         horizontal=True,
     )
 
     if action == "Create Account":
         with st.form("create_account_form"):
             Account_name = st.text_input("Account name")
-            initial_deposit = st.number_input("Initial deposit")
             submitted = st.form_submit_button("Create")
         if submitted:
             try:
-                account = service.create_account(Account_name.strip(), initial_deposit)
+                account = service.create_account(Account_name.strip(), 0 )
                 render_result(True, f"Account created: {account}")
             except Exception as exc:
                 render_result(False, str(exc))
@@ -106,26 +105,58 @@ def main() -> None:
             from_account_balance = balance[from_selected_index]
             to_account_balance = balance[to_selected_index]
 
-            account_balance = balance[selected_index]
             amount = st.number_input("Amount")
             submitted = st.form_submit_button("Transfer")
         if submitted:
             try:
-                service.transfer(from_account_id , to_account_id , from_account_balance , to_account_balance , amount )
+                service.inner_tranfers(from_account_id , to_account_id , from_account_balance , to_account_balance , amount )
                 render_result(True, "Transfer completed.")
             except Exception as exc:
                 render_result(False, str(exc))
 
-    elif action == "Balance & History":
-        account_id = st.text_input("Account ID")
-        if st.button("Load"):
-            try:
-                balance = service.get_balance(account_id=account_id.strip())
-                st.metric("Balance", balance)
-                history = service.get_transactions(account_id=account_id.strip())
-                st.dataframe(history, use_container_width=True)
-            except Exception as exc:
-                render_result(False, str(exc))
+    elif action == "History":
+        all_records = service.recode_log()
+        try:
+            if not all_records:
+                st.info("No transactions yet.")
+            else:
+                rows_html = []
+                for rec in all_records:
+                    acc_id = html.escape(str(rec.get("account_id", "")))
+                    tx_type = html.escape(str(rec.get("type", "")))
+                    amount = rec.get("amount", 0)
+                    created_at = html.escape(str(rec.get("created_at", "")))
+                    tx_id = html.escape(str(rec.get("id", "")))
+    
+                    badge_color = "#1b5e20" if tx_type == "cash_in" else "#b71c1c"
+                    sign = "+" if tx_type == "cash_in" else "-"
+    
+                    rows_html.append(
+                        f"""
+                        <div style="border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 18px;
+                                    margin-bottom: 10px; background-color: #f9f9fb;
+                                    display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div style="font-size: 12px; color: #6b7280; text-transform: uppercase;">
+                                    Account ID: {acc_id} · #{tx_id}
+                                </div>
+                                <div style="font-size: 15px; font-weight: 600; color: #111827; margin-top: 2px;">
+                                    {tx_type}
+                                </div>
+                                <div style="font-size: 12px; color: #6b7280; margin-top: 2px;">
+                                    {created_at}
+                                </div>
+                            </div>
+                            <div style="font-size: 18px; font-weight: 700; color: {badge_color};">
+                                {sign}${amount}
+                            </div>
+                        </div>
+                        """
+                    )
+    
+                st.markdown("\n".join(rows_html), unsafe_allow_html=True)
+        except Exception as exc:
+            render_result(False, str(exc))
 
     elif action == "balance":
         tatal=0
@@ -200,3 +231,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+        
